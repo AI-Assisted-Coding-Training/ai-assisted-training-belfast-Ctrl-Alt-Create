@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Planning Poker — Coming soon</title>
+<style>
+  * { box-sizing: border-box }
+  body {
+    margin: auto;
+    max-width: 1600px;
+    min-height: 100svh;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    padding: clamp(24px, 4vw, 64px) 6vw;
+    color: #101d43;
+    background: radial-gradient(ellipse at 70% 42%, #fff582, #ffdb2b 57%, #ffbb19);
+    font-family: "Helvetica Neue", Arial, sans-serif;
+  }
+  header, footer { display: flex; align-items: center; justify-content: space-between }
+  header { justify-content: flex-start; gap: 12px; font-size: 24px; font-weight: 900; letter-spacing: -.055em }
+  body::before, body::after {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1;
+  }
+  body::before {
+    background: repeating-conic-gradient(from 8deg at 72% 49%, #fff9a860 0deg 5deg, transparent 6deg 16deg);
+    mask-image: radial-gradient(ellipse 49% 73% at 72% 49%, black, transparent);
+  }
+  body::after {
+    background: radial-gradient(#c6531550 1.3px, transparent 1.5px) 0 0 / 7px 7px;
+    mask-image: linear-gradient(140deg, black, transparent 19% 75%, black);
+  }
+  main { display: grid; grid-template-columns: 48% 52%; align-items: center; padding: 5vh 0 }
+  h1 {
+    font-family: "Arial Black", "Helvetica Neue", Arial, sans-serif;
+    font-size: min(10vw, 158px);
+    line-height: .93;
+    font-weight: 1000;
+    letter-spacing: -.035em;
+    margin: 0 0 0 -.02em;
+    transform: rotate(-5deg) skewX(-6deg);
+    transform-origin: left;
+    paint-order: stroke fill;
+    -webkit-text-stroke: .09em #fffbed;
+    filter: drop-shadow(.025em .045em 0 #101d43);
+  }
+  h1 span { display: block; color: #1542bc; font-size: 1.26em; line-height: .81 }
+  p { max-width: 34ch; font-size: clamp(18px, 1.5vw, 24px); line-height: 1.4; letter-spacing: -.025em; margin: 1.6em 0 0 }
+  .crew { width: 100%; display: block; overflow: visible }
+  button:not([hidden]) {
+    display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+    background: #174ad5; color: white; border: 3px solid #101d43;
+    border-radius: 100px; box-shadow: 0 6px #101d43; cursor: pointer;
+    padding: 16px 28px; line-height: 1.2; font-family: inherit;
+    font-size: 19px; font-weight: 800; margin-top: 26px;
+  }
+  button:not([hidden]):hover { background: #1038aa }
+  button:not([hidden]):active { transform: translateY(4px); box-shadow: 0 2px #101d43 }
+  button:focus-visible { outline: 4px solid #101d43; outline-offset: 8px }
+  #sound { margin: 0 0 0 auto; background: #fffbeb; color: inherit; padding: 10px 15px; font-size: 14px; box-shadow: 0 3px #101d43; gap: 7px }
+  #sound[aria-pressed=true] { background: #101d43; color: white }
+  #sound[aria-pressed=true] .mute { display: none }
+  .stage { position: relative }
+  output {
+    position: absolute; top: 0; right: 2%; transform: rotate(8deg);
+    background: #fffbed; border: 3px solid; border-radius: 50%;
+    padding: 4% 5%; font-size: clamp(16px, 1.8vw, 28px); font-weight: 900;
+    box-shadow: 3px 4px #101d43; letter-spacing: -.04em;
+  }
+  output:empty { display: none }
+  output::after {
+    content: ""; position: absolute; left: 27%; bottom: -10px;
+    width: 16px; height: 16px; background: inherit; transform: skew(-28deg) rotate(45deg);
+    border: solid #101d43; border-width: 0 3px 3px 0;
+  }
+  .piece { position: fixed; pointer-events: none; width: 10px; height: 18px; z-index: 3 }
+  @media (prefers-reduced-motion: no-preference) {
+    .actors { transform-origin: 50% 90%; animation: land .7s cubic-bezier(.2,.8,.32,1.35) }
+    @keyframes land { from { transform: translateY(-65px) rotate(8deg) scale(.65); opacity: 0 } }
+    button { transition: transform .12s, box-shadow .12s, background .15s }
+  }
+  footer { border-top: 2px solid; padding-top: 18px; font: bold 14px monospace; letter-spacing: .06em }
+  @media (max-width: 760px) {
+    header { font-size: 18px; gap: 6px }
+    header > svg { width: 30px }
+    #sound { padding: 9px; font-size: 12px; gap: 4px }
+    main { grid-template-columns: 100%; text-align: center; gap: 16px; padding: 32px 0 28px }
+    section { display: contents }
+    h1 { font-size: min(19vw, 108px); transform-origin: center }
+    p { margin: 8px auto 0; max-width: 30ch; font-size: 16px }
+    .stage { width: min(100%, 390px, 43svh); margin: auto }
+    #deal { grid-row: 4; margin: 0 auto; padding: 13px 25px }
+    body::before { background: repeating-conic-gradient(at 50% 60%, #fff9a860 0deg 5deg, transparent 6deg 16deg); mask-image: radial-gradient(ellipse at 50% 60%, black, transparent 70%) }
+    footer { font-size: 11px; letter-spacing: 0 }
+  }
+</style>
+</head>
+<body>
+<header>
+  <svg width="40" height="42" viewBox="0 0 40 42" aria-hidden="true">
+    <rect x="3" y="4" width="23" height="32" rx="5" transform="rotate(-12 15 20)" fill="#101d43"/>
+    <g transform="rotate(12 25 23)">
+      <rect x="13" y="6" width="24" height="33" rx="5" fill="#1542bc" stroke="#ffda32" stroke-width="2"/>
+      <path d="M25 14l6 9-6 9-6-9z" fill="#fff9e8"/>
+    </g>
+  </svg>
+  Planning Poker
+  <button id="sound" aria-pressed="false" aria-label="Sound">
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M2 9h4l6-5v16l-6-5H2z" fill="currentColor"/>
+      <g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M16 8q4 4 0 8M19 5q6 7 0 14"/>
+        <path class="mute" d="M4 3l17 18"/>
+      </g>
+    </svg>
+    <span>Sound off</span>
+  </button>
+</header>
+<main>
+  <section>
+    <h1>Coming <span>soon.</span></h1>
+    <p>Estimate stories together.<br>One of us still votes in bananas.</p>
+    <button id="deal">
+      <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M2 6h3c6 0 7 12 13 12h4l-3-3m3 3-3 3M2 18h3q2 0 4-3M15 8q1-2 4-2h3l-3-3m3 3-3 3"/>
+      </svg>
+      Deal the cards
+    </button>
+  </section>
+  <div class="stage">
+  <svg class="crew" viewBox="0 0 600 520" role="img" aria-label="Two grinning playing cards. Cream picked 5 and Blue picked a banana.">
+    <defs>
+      <linearGradient id="chrome" x2=".4" y2="1">
+        <stop stop-color="#fff"/><stop offset=".36" stop-color="#89a1c7"/>
+        <stop offset=".52" stop-color="#f8ffff"/><stop offset="1" stop-color="#586b92"/>
+      </linearGradient>
+      <linearGradient id="blue" x2=".55" y2="1">
+        <stop stop-color="#5daaFF"/><stop offset=".47" stop-color="#265aff"/><stop offset="1" stop-color="#102fbf"/>
+      </linearGradient>
+      <linearGradient id="paper" x2=".55" y2="1">
+        <stop stop-color="#fff"/><stop offset=".75" stop-color="#fff8e1"/><stop offset="1" stop-color="#ffda93"/>
+      </linearGradient>
+      <pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse">
+        <circle cx="3" cy="3" r="2" fill="#e79d11"/>
+      </pattern>
+      <g id="eye" stroke="#101d43" stroke-width="5">
+        <circle cy="6" r="55" fill="#101d43" opacity=".28"/>
+        <circle r="54" fill="url(#chrome)"/>
+        <path d="M-43 -14A45 45 0 0 1 14 -43" fill="none" stroke="white" stroke-linecap="round"/>
+        <circle r="39" fill="#fffdf4"/>
+      </g>
+      <g id="pupil" stroke="none">
+        <circle r="21" fill="#101d43"/>
+        <circle cx="6" cy="-8" r="6" fill="white"/>
+        <circle cx="-8" cy="8" r="3" fill="#95ccff"/>
+      </g>
+      <path id="shine" d="M0 -25Q3 -3 20 0Q3 3 0 25Q-3 3 -20 0Q-3 -3 0 -25" fill="#fffdf4" stroke="#101d43" stroke-width="4"/>
+      <g id="banana" stroke="#101d43" stroke-width="4">
+        <path d="M0 0Q31 8 39 -27L38 -34L45 -34L46 -27Q54 14 4 10Z" fill="#ffda32"/>
+        <path d="M6 6Q34 9 43 -17" fill="none" stroke-width="2"/>
+      </g>
+    </defs>
+    <circle cx="305" cy="250" r="218" fill="url(#dots)"/>
+    <ellipse cx="310" cy="474" rx="211" ry="14" fill="#e7a717"/>
+    <g class="actors">
+    <g stroke="#101d43" stroke-width="13" fill="none" stroke-linecap="round">
+      <path d="M176 365Q189 419 146 457M246 373L256 453M376 383L371 458M447 377Q437 424 480 458"/>
+      <path d="M102 285Q25 309 41 225M493 305Q560 320 565 258"/>
+      <path d="M41 230L23 214M41 230L42 203M41 230L58 210M565 264L551 243M565 264L572 237M565 264L586 251"/>
+      <path d="M146 459H115Q136 442 146 459M256 459H227Q248 442 256 459M371 459H400Q379 442 371 459M480 459H511Q490 442 480 459" fill="#101d43"/>
+    </g>
+    <g stroke="#101d43" stroke-width="7" stroke-linejoin="round" font-family="Arial, sans-serif" font-weight="900" font-size="54">
+      <g transform="rotate(-13 215 224)">
+        <rect x="94" y="60" width="248" height="337" rx="30" fill="#101d43"/>
+        <rect x="86" y="50" width="248" height="337" rx="30" fill="url(#paper)"/>
+        <g class="cream" fill="#1542bc" stroke="none">
+          <text x="108" y="111">5</text>
+          <text transform="translate(312 328) rotate(180)">5</text>
+        </g>
+        <path d="M90 190H330" stroke-width="24"/>
+        <use href="#eye" x="156" y="190"/>
+        <use href="#eye" x="264" y="190"/>
+        <g transform="translate(156 190)"><use href="#pupil" x="15" y="6"/></g>
+        <g transform="translate(264 190)"><use href="#pupil" x="15" y="6"/></g>
+        <path d="M177 264Q211 278 254 258C252 318 185 318 177 264Z" fill="#101d43"/>
+        <path d="M196 291Q214 274 236 289Q218 309 196 291" fill="#ff796e" stroke="none"/>
+      </g>
+      <g transform="rotate(12 404 277)">
+        <rect x="311" y="141" width="198" height="272" rx="26" fill="#101d43"/>
+        <rect x="304" y="132" width="198" height="272" rx="26" fill="url(#blue)"/>
+        <path d="M317 186V160Q317 145 332 145H458" stroke="#9bd9ff" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <g class="fruit">
+          <use href="#banana" transform="translate(320 181) scale(.87)"/>
+          <use href="#banana" transform="translate(486 367) rotate(180) scale(.87)"/>
+        </g>
+        <g class="blue" fill="white" font-size="44" stroke="none">
+          <text x="325" y="188"></text>
+          <text transform="translate(481 352) rotate(180)"></text>
+        </g>
+        <path d="M308 253H498" stroke-width="24"/>
+        <use href="#eye" transform="translate(403 253) scale(-1.24 1.24)"/>
+        <g transform="translate(403 253) scale(1.24)"><use href="#pupil" x="-15" y="6"/></g>
+        <path d="M369 328Q387 359 423 332" fill="none" stroke-linecap="round"/>
+      </g>
+      </g>
+      <path d="M358 97L371 67M383 109L414 85M397 125L426 121" stroke-linecap="round"/>
+    </g>
+    <use href="#shine" x="506" y="78"/>
+    <use href="#shine" x="62" y="398"/>
+    <use href="#shine" transform="translate(549 384) scale(.7)"/>
+  </svg>
+  <output for="deal"></output>
+  </div>
+</main>
+<footer><span>STORY POINTS</span><span>1 &nbsp; 2 &nbsp; 3 &nbsp; 5 &nbsp; 8 &nbsp; 13 &nbsp; 🍌</span></footer>
+<script>
+  const motion = matchMedia('(prefers-reduced-motion: no-preference)');
+  const crew = document.querySelector('.crew');
+  const pupils = crew.querySelectorAll('use[href="#pupil"]');
+  const actors = crew.querySelector('.actors');
+  const bubble = document.querySelector('output');
+  const sound = document.querySelector('#sound');
+  let audio;
+  let round = 0;
+
+  document.addEventListener('pointermove', event => {
+    if (!motion.matches || event.pointerType === 'touch') return;
+    const cursor = new DOMPoint(event.clientX, event.clientY);
+    for (const pupil of pupils) {
+      const {x, y} = cursor.matrixTransform(pupil.parentNode.getScreenCTM().inverse());
+      const scale = 16 / Math.max(65, Math.hypot(x, y));
+      pupil.setAttribute('x', x * scale);
+      pupil.setAttribute('y', y * scale);
+    }
+  });
+
+  function chime(notes) {
+    if (sound.getAttribute('aria-pressed') !== 'true') return;
+    notes.forEach((pitch, i) => {
+      const start = audio.currentTime + i * .09;
+      const tone = audio.createOscillator();
+      const gain = audio.createGain();
+      tone.frequency.setValueAtTime(pitch * .8, start);
+      tone.frequency.exponentialRampToValueAtTime(pitch, start + .035);
+      gain.gain.setValueAtTime(0, start);
+      gain.gain.linearRampToValueAtTime(.12, start + .015);
+      gain.gain.exponentialRampToValueAtTime(.0001, start + .28);
+      tone.connect(gain).connect(audio.destination);
+      tone.start(start);
+      tone.stop(start + .3);
+    });
+  }
+  sound.hidden = !window.AudioContext;
+  sound.addEventListener('click', () => {
+    const enabled = sound.getAttribute('aria-pressed') !== 'true';
+    audio ??= new AudioContext();
+    if (enabled) audio.resume();
+    else audio.suspend();
+    sound.setAttribute('aria-pressed', String(enabled));
+    sound.querySelector('span').textContent = enabled ? 'Sound on' : 'Sound off';
+    chime([523, 784]);
+  });
+
+  function celebrate() {
+    const box = crew.getBoundingClientRect();
+    for (let i = 0; i < 52; i++) {
+      const piece = document.createElement('i');
+      piece.className = 'piece';
+      piece.style.left = `${box.left + box.width / 2}px`;
+      piece.style.top = `${box.top + box.height * .42}px`;
+      piece.style.background = ['#174ad5', '#ff5656', '#fffbed', '#101d43'][i % 4];
+      if (i % 6 === 0) {
+        piece.textContent = '🍌';
+        piece.style.background = 'none';
+        piece.style.fontSize = '28px';
+      }
+      document.body.append(piece);
+      const x = (Math.random() - .5) * box.width * 1.8;
+      const y = -Math.random() * box.height * .7;
+      const burst = piece.animate([
+        {transform: 'scale(0)'},
+        {transform: `translate(${x * .7}px, ${y}px) rotate(230deg)`, offset: .38, opacity: 1},
+        {transform: `translate(${x}px, ${box.height}px) rotate(650deg)`, opacity: 0}
+      ], {duration: 850 + Math.random() * 500, easing: 'ease-out'});
+      burst.onfinish = () => piece.remove();
+    }
+  }
+
+  const points = [1, 2, 3, 5, 8, 13];
+  document.querySelector('#deal').addEventListener('click', () => {
+    round++;
+    const index = Math.floor(Math.random() * points.length);
+    const left = points[index];
+    const match = round % 3 === 0;
+    const right = match ? left : round % 3 === 2 ? 'a banana' : points[(index + 2) % points.length];
+    crew.querySelectorAll('.cream text').forEach(label => label.textContent = left);
+    crew.querySelectorAll('.blue text').forEach(label => label.textContent = right === 'a banana' ? '' : right);
+    crew.querySelector('.fruit').style.display = right === 'a banana' ? '' : 'none';
+    const message = match ? 'We agree!' : right === 'a banana' ? 'Banana!' : 'Try again!';
+    const result = `Cream picked ${left} and Blue picked ${right}.`;
+    crew.setAttribute('aria-label', result);
+    bubble.value = message;
+    bubble.setAttribute('aria-label', `${result} ${message}`);
+    chime(match ? [523, 659, 784, 1047] : [440, 330]);
+    if (!motion.matches) return;
+    actors.getAnimations().forEach(animation => animation.cancel());
+    actors.animate([
+      {transform: 'scale(1.05,.88)'},
+      {transform: 'translateY(-24px) rotate(-4deg)'},
+      {transform: 'rotate(2deg)'},
+      {transform: 'none'}
+    ], {duration: 470, easing: 'ease-out'});
+    bubble.animate([{transform: 'scale(.4)'}, {transform: 'rotate(8deg) scale(1.12)'}, {transform: 'rotate(8deg)'}], {duration: 340});
+    if (match) celebrate();
+  });
+</script>
+</body>
+</html>
