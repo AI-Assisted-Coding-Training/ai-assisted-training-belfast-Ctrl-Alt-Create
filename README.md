@@ -38,3 +38,4 @@ The application is built as a static site and deployed to GitHub Pages.
 
 - Build the entire application as a single HTML file containing all HTML, CSS, and JavaScript.
 - Do not use frameworks (such as React), build systems, bundlers, or preprocessors — use plain HTML, CSS, and vanilla JavaScript only.
+- Work one Story per branch and pull request. Ask the agent to run the `pull-request-workflow` skill to go from branch to merged PR.
