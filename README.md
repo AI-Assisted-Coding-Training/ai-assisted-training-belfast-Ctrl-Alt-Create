@@ -26,13 +26,17 @@ Preflight check: Copilot Chat must reply to `Hello`.
 
 | Path | Contents |
 |---|---|
+| `index.html` | Self-contained coming soon page. Open in a browser to preview locally. |
+| `.github/workflows/pages.yml` | GitHub Pages deployment workflow |
 | `docs/` | Project documentation, including the [API contract](docs/api-contract.md) |
 | `.agents/skills/` | Agent skills |
 | `AGENTS.md` | Instructions for AI agents working in this repository |
 
 ## Deployment
 
-The application is built as a static site and deployed to GitHub Pages.
+Every push to `main` publishes only `index.html` to [GitHub Pages](https://ai-assisted-coding-training.github.io/ai-assisted-training-belfast-Ctrl-Alt-Create/). No build step is needed.
+
+Set **Settings → Pages → Source** to **GitHub Actions**. To redeploy manually, select **Actions → Deploy to GitHub Pages → Run workflow** and choose `main`. Other branches cannot deploy through this workflow.
 
 ## How we work
 
