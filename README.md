@@ -12,6 +12,8 @@ While another player is choosing, the host can use **Copy power-up** and paste t
 
 After reveal, **Perfect sync** means all submitted estimates match; **Split deck** invites discussion when they differ. The result shows participation and requires at least two estimates.
 
+The arcade mascot dances and cheers on matching estimates, or playfully faints on a split. A gap of three or more deck steps (such as 2 to 8) adds slow motion and stars. The caption stays visible without speech support. Sound off silences the cheer, and reduced motion uses still poses.
+
 ## Prerequisites
 
 - Latest [VS Code](https://code.visualstudio.com/)
