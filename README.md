@@ -26,7 +26,7 @@ Preflight check: Copilot Chat must reply to `Hello`.
 
 | Path | Contents |
 |---|---|
-| `index.html` | Self-contained room creation, joining, private Fibonacci voting, and host-controlled vote reveal page. Open in a browser to preview locally. |
+| `index.html` | Self-contained room creation, joining, private Fibonacci voting, live participant list, host-controlled vote reveal, and new-round reset page. Open in a browser to preview locally. |
 | `.github/workflows/pages.yml` | GitHub Pages deployment workflow |
 | `docs/` | Project documentation, including the [API contract](docs/api-contract.md) |
 | `.agents/skills/` | Agent skills |
