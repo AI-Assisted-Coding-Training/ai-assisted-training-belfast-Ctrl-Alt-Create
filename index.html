@@ -116,6 +116,27 @@
   .detail dd { margin: 0; overflow-wrap: anywhere }
   .detail code { font: 800 18px/1.4 monospace; letter-spacing: .05em }
   .detail a { color: #1038aa; font-weight: 700; line-height: 1.45 }
+  .voting-panel { margin-top: 28px }
+  .voting-panel h3 { margin: 0; font-size: 20px; letter-spacing: -.025em }
+  .voting-instructions { margin: 8px 0 16px; line-height: 1.45 }
+  .vote-cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px }
+  button.vote-card {
+    width: auto;
+    min-width: 0;
+    min-height: 64px;
+    margin: 0;
+    padding: 10px;
+    border-radius: 12px;
+    background: white;
+    color: var(--ink);
+    font-size: 22px;
+    box-shadow: 0 4px var(--ink);
+  }
+  button.vote-card:hover:not(:disabled) { background: #e7edff }
+  button.vote-card[aria-pressed="true"] { background: var(--blue); color: white }
+  button.vote-card[aria-pressed="true"]:hover:not(:disabled) { background: #1038aa }
+  .vote-status { min-height: 1.4em; margin: 16px 0 0; font-weight: 700; line-height: 1.4 }
+  .vote-status[data-state="error"] { color: var(--error) }
   footer { margin-top: 38px; padding-top: 16px; border-top: 2px solid var(--ink); font: 800 12px/1.4 monospace; letter-spacing: .06em }
   [hidden] { display: none !important }
   @media (max-width: 720px) {
@@ -127,6 +148,7 @@
     .intro { font-size: 16px }
     .room-options { grid-template-columns: 1fr; gap: 18px }
     .room-details { grid-template-columns: 1fr }
+    .vote-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
     footer { margin-top: 28px }
   }
 </style>
@@ -190,6 +212,19 @@
         <dd><a id="room-link"></a></dd>
       </dl>
     </div>
+    <section id="voting-panel" class="voting-panel" aria-labelledby="voting-heading" hidden>
+      <h3 id="voting-heading">Your estimate</h3>
+      <p class="voting-instructions">Choose a Fibonacci estimate. Only you can see your selection before the host reveals the votes.</p>
+      <div id="vote-cards" class="vote-cards" role="group" aria-label="Choose a Fibonacci estimate">
+        <button class="vote-card" type="button" data-vote="1" aria-pressed="false">1</button>
+        <button class="vote-card" type="button" data-vote="2" aria-pressed="false">2</button>
+        <button class="vote-card" type="button" data-vote="3" aria-pressed="false">3</button>
+        <button class="vote-card" type="button" data-vote="5" aria-pressed="false">5</button>
+        <button class="vote-card" type="button" data-vote="8" aria-pressed="false">8</button>
+        <button class="vote-card" type="button" data-vote="13" aria-pressed="false">13</button>
+      </div>
+      <p id="vote-status" class="vote-status" role="status" aria-live="polite"></p>
+    </section>
     <p id="room-feedback" class="feedback" role="status" aria-live="polite"></p>
   </section>
 
@@ -211,7 +246,14 @@
   const roomCodeOutput = document.querySelector('#room-code');
   const roomLink = document.querySelector('#room-link');
   const roomFeedback = document.querySelector('#room-feedback');
+  const votingPanel = document.querySelector('#voting-panel');
+  const voteCards = [...document.querySelectorAll('.vote-card')];
+  const voteStatus = document.querySelector('#vote-status');
   let activeSocket = null;
+  let activeUserId = null;
+  let latestRoomState = null;
+  let selectedVote = null;
+  let pendingVote = null;
 
   function setFeedback(element, message, isError = false) {
     element.textContent = message;
@@ -274,6 +316,36 @@
     roomLink.href = invitation.toString();
     roomLink.textContent = invitation.toString();
     setFeedback(roomFeedback, '');
+    renderVotingState();
+  }
+
+  function renderVotingState() {
+    if (!latestRoomState) return;
+
+    votingPanel.hidden = false;
+    const ownUser = latestRoomState.users.find(user => user.id === activeUserId);
+    const hasVoted = ownUser.hasVoted;
+    const currentSelection = pendingVote ?? selectedVote;
+    const canVote = !latestRoomState.revealed
+      && pendingVote === null
+      && activeSocket
+      && activeSocket.readyState === WebSocket.OPEN;
+
+    for (const card of voteCards) {
+      card.setAttribute('aria-pressed', String(card.dataset.vote === currentSelection));
+      card.disabled = !canVote;
+    }
+
+    if (latestRoomState.revealed) {
+      voteStatus.textContent = 'Voting is closed because the host revealed the votes.';
+    } else if (pendingVote !== null) {
+      voteStatus.textContent = 'Submitting your estimate…';
+    } else if (hasVoted) {
+      voteStatus.textContent = 'Your estimate is private. Choose another card to change it.';
+    } else {
+      voteStatus.textContent = 'Choose an estimate. Only you will see your selected card before reveal.';
+    }
+    voteStatus.dataset.state = 'info';
   }
 
   function connectToRoom(roomId, name, feedback) {
@@ -335,14 +407,29 @@
           return;
         }
         userId = message.userId;
+        activeUserId = userId;
         return;
       }
 
       if (message.type === 'state') {
-        if (!userId || typeof message.hostId !== 'string') {
+        const ownUser = Array.isArray(message.users)
+          ? message.users.find(user => user.id === userId)
+          : null;
+        if (!userId
+          || typeof message.hostId !== 'string'
+          || typeof message.revealed !== 'boolean'
+          || !ownUser
+          || typeof ownUser.hasVoted !== 'boolean') {
           reportError('The room service could not confirm your place in the room. Please try again.');
           socket.close();
           return;
+        }
+        latestRoomState = message;
+        if (ownUser.hasVoted && pendingVote !== null) {
+          selectedVote = pendingVote;
+          pendingVote = null;
+        } else if (!ownUser.hasVoted && pendingVote === null) {
+          selectedVote = null;
         }
         connected = true;
         setFormsDisabled(false);
@@ -354,6 +441,8 @@
         const errorMessage = typeof message.message === 'string' && message.message.length > 0
           ? message.message
           : 'The room service could not complete the request.';
+        pendingVote = null;
+        if (connected) renderVotingState();
         reportError(errorMessage);
         return;
       }
@@ -368,10 +457,35 @@
 
     socket.addEventListener('close', () => {
       if (activeSocket !== socket) return;
+      if (pendingVote !== null) {
+        pendingVote = null;
+        renderVotingState();
+      }
       if (!connected && !failureReported) {
         reportError('Could not join the room. Check your connection and try again.');
       } else if (connected) {
         setFeedback(roomFeedback, 'The room connection was closed. The room details remain available above.', true);
+      }
+    });
+  }
+
+  for (const card of voteCards) {
+    card.addEventListener('click', () => {
+      if (!latestRoomState || latestRoomState.revealed || pendingVote !== null) return;
+      if (!activeSocket || activeSocket.readyState !== WebSocket.OPEN) {
+        setFeedback(roomFeedback, 'The room connection is unavailable. Try reconnecting before voting.', true);
+        return;
+      }
+
+      pendingVote = card.dataset.vote;
+      setFeedback(roomFeedback, '');
+      renderVotingState();
+      try {
+        activeSocket.send(JSON.stringify({ type: 'vote', value: pendingVote }));
+      } catch {
+        pendingVote = null;
+        renderVotingState();
+        setFeedback(roomFeedback, 'Your estimate could not be submitted. Please try again.', true);
       }
     });
   }
