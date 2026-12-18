@@ -960,7 +960,7 @@
     return `${segment()}-${segment()}`;
   }
 
-  function showRoom(roomId, userId, state) {
+  function showRoom(roomId, userId, state, justRevealed) {
     roomOptions.hidden = true;
     roomPanel.hidden = false;
     roomCodeOutput.textContent = roomId;
@@ -977,7 +977,7 @@
     setFeedback(roomFeedback, '');
     renderParticipants();
     renderVotingState();
-    renderRevealState();
+    renderRevealState(justRevealed);
   }
 
   function initialsFor(name) {
@@ -1161,7 +1161,7 @@
     if (canNudge()) nudgeStatus.textContent = 'Copied! Paste the reminder into your team chat.';
   });
 
-  function renderRevealState() {
+  function renderRevealState(justRevealed = false) {
     if (!latestRoomState) return;
 
     const revealed = latestRoomState.revealed;
@@ -1244,11 +1244,9 @@
       card.append(name, value);
       resultsGrid.append(card);
     }
-    if (shouldFocusResults) {
-      resultsHeading.focus();
-      playSound(consensus ? 'consensus' : 'reveal');
-    }
-    if (submittedValues.length >= 2) showReaction(submittedValues, consensus, shouldFocusResults);
+    if (shouldFocusResults) resultsHeading.focus();
+    if (justRevealed) playSound(consensus ? 'consensus' : 'reveal');
+    if (submittedValues.length >= 2) showReaction(submittedValues, consensus, justRevealed);
   }
 
   function connectToRoom(roomId, name, feedback) {
@@ -1348,6 +1346,7 @@
         const roundReset = !message.revealed && latestRoomState !== null
           && (latestRoomState.revealed || latestRoomState.users.some(previous =>
             previous.hasVoted && message.users.some(user => user.id === previous.id && !user.hasVoted)));
+        const justRevealed = latestRoomState?.revealed === false && message.revealed;
         const resetRequestedHere = pendingReset;
         const focusWasInResults = revealedResults.contains(document.activeElement);
         latestRoomState = message;
@@ -1368,7 +1367,7 @@
         connected = true;
         setFormsDisabled(false);
         if (roundReset) countdownArmedThisRound = false;
-        showRoom(roomId, userId, message);
+        showRoom(roomId, userId, message, justRevealed);
         if (roundReset) {
           dealVoteCards();
           playSound('reset');
