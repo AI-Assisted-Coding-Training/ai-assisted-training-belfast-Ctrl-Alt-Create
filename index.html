@@ -116,8 +116,77 @@
   .detail dd { margin: 0; overflow-wrap: anywhere }
   .detail code { font: 800 18px/1.4 monospace; letter-spacing: .05em }
   .detail a { color: #1038aa; font-weight: 700; line-height: 1.45 }
+  .participants-panel {
+    margin-top: 28px;
+    padding: 20px;
+    border: 2px solid var(--ink);
+    border-radius: 18px;
+    background: white;
+    box-shadow: 4px 5px var(--ink);
+  }
+  .participants-header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 14px; margin-bottom: 14px }
+  .participants-header h3 { margin: 0; font-size: 20px; letter-spacing: -.025em }
+  .participant-count { margin: 0; color: #1542bc; font: 800 13px/1.3 monospace; letter-spacing: .08em }
+  .participant-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none }
+  .participant {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 2px solid #d5dae8;
+    border-radius: 14px;
+    background: var(--paper);
+  }
+  .participant[data-self="true"] { border-color: var(--blue); background: #eef2ff }
+  .participant.is-new { animation: participant-in .5s cubic-bezier(.2,.8,.25,1.25) both }
+  .avatar {
+    display: grid;
+    flex: 0 0 auto;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    background: hsl(var(--avatar-hue, 220) 90% 78%);
+    font-size: 15px;
+    font-weight: 900;
+  }
+  .participant-info { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 4px 6px; min-width: 0 }
+  .participant-name { max-width: 100%; overflow-wrap: anywhere; font-weight: 800; line-height: 1.3 }
+  .badge { padding: 2px 8px; border: 1.5px solid var(--ink); border-radius: 100px; font: 800 11px/1.4 monospace; letter-spacing: .06em }
+  .badge-host { background: var(--gold) }
+  .badge-you { background: var(--blue); color: white }
+  .vote-chip {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    border: 1.5px solid #11653a;
+    border-radius: 100px;
+    background: #dcf5e5;
+    color: #11653a;
+    font-size: 13px;
+    font-weight: 800;
+  }
+  .vote-chip.is-fresh { animation: chip-pop .45s cubic-bezier(.2,.8,.25,1.6) both }
+  @keyframes participant-in {
+    from { opacity: 0; transform: translateY(10px) scale(.94) }
+    to { opacity: 1; transform: none }
+  }
+  @keyframes chip-pop {
+    from { opacity: 0; transform: scale(.4) }
+    to { opacity: 1; transform: none }
+  }
   .voting-panel { margin-top: 28px }
   .voting-panel h3 { margin: 0; font-size: 20px; letter-spacing: -.025em }
+  .voting-panel h3:focus-visible { outline: 4px solid var(--blue); outline-offset: 5px; border-radius: 3px }
+  .vote-cards.is-dealing .vote-card { animation: deal-card .5s cubic-bezier(.2,.8,.25,1.2) both; animation-delay: calc(var(--deal-index, 0) * 60ms) }
+  @keyframes deal-card {
+    from { opacity: 0; transform: translateY(-26px) rotate(-8deg) scale(.88) }
+    to { opacity: 1; transform: none }
+  }
   .voting-instructions { margin: 8px 0 16px; line-height: 1.45 }
   .vote-cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px }
   button.vote-card {
@@ -231,8 +300,29 @@
     from { opacity: 0; transform: perspective(700px) rotateY(88deg) translateY(12px) scale(.92) }
     to { opacity: 1; transform: perspective(700px) rotateY(0) translateY(0) scale(1) }
   }
+  .reset-actions { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 32px; text-align: center }
+  .reset-actions p { margin: 0; color: #46516d; line-height: 1.45 }
+  button.reset-button {
+    gap: 10px;
+    width: auto;
+    min-width: 240px;
+    min-height: 58px;
+    margin: 0;
+    padding: 14px 24px;
+    border-radius: 14px;
+    background: var(--gold);
+    color: var(--ink);
+    font-size: 18px;
+    box-shadow: 0 5px var(--ink);
+  }
+  button.reset-button:hover:not(:disabled) { background: #ffcd00 }
+  .reset-button svg { width: 22px; height: 22px; transition: transform .5s ease }
+  button.reset-button:hover:not(:disabled) svg { transform: rotate(-180deg) }
+  .results-waiting { position: relative; z-index: 1; margin: 30px 0 0; color: #46516d; font-weight: 700; line-height: 1.45; text-align: center }
   @media (prefers-reduced-motion: reduce) {
     .result-card { animation: none; opacity: 1; transform: none }
+    .participant.is-new, .vote-chip.is-fresh, .vote-cards.is-dealing .vote-card { animation: none }
+    .reset-button svg { transition: none }
   }
   footer { margin-top: 38px; padding-top: 16px; border-top: 2px solid var(--ink); font: 800 12px/1.4 monospace; letter-spacing: .06em }
   [hidden] { display: none !important }
@@ -250,6 +340,8 @@
     button.reveal-button { width: 100%; min-width: 0 }
     .results-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
     .result-card { min-height: 158px; padding: 14px 10px }
+    .participants-panel { padding: 16px }
+    button.reset-button { width: 100%; min-width: 0 }
     footer { margin-top: 28px }
   }
 </style>
@@ -313,8 +405,15 @@
         <dd><a id="room-link"></a></dd>
       </dl>
     </div>
+    <section id="participants-panel" class="participants-panel" aria-labelledby="participants-heading">
+      <div class="participants-header">
+        <h3 id="participants-heading">In the room</h3>
+        <p id="participant-count" class="participant-count"></p>
+      </div>
+      <ul id="participant-list" class="participant-list"></ul>
+    </section>
     <section id="voting-panel" class="voting-panel" aria-labelledby="voting-heading" hidden>
-      <h3 id="voting-heading">Your estimate</h3>
+      <h3 id="voting-heading" tabindex="-1">Your estimate</h3>
       <p class="voting-instructions">Choose a Fibonacci estimate. Only you can see your selection before the host reveals the votes.</p>
       <div id="vote-cards" class="vote-cards" role="group" aria-label="Choose a Fibonacci estimate">
         <button class="vote-card" type="button" data-vote="1" aria-pressed="false">1</button>
@@ -347,6 +446,19 @@
       </header>
       <p id="empty-results" class="empty-results" hidden>No estimates were submitted this round.</p>
       <div id="results-grid" class="results-grid" role="list" aria-label="Revealed estimates"></div>
+      <div id="host-reset-actions" class="reset-actions" hidden>
+        <p id="reset-hint">Clear every estimate and reopen voting for another round.</p>
+        <button id="reset-button" class="reset-button" type="button" aria-describedby="reset-hint">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/>
+            <path d="M21 3v5h-5"/>
+            <path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/>
+            <path d="M3 21v-5h5"/>
+          </svg>
+          <span id="reset-button-label">Start new round</span>
+        </button>
+      </div>
+      <p id="waiting-for-reset" class="results-waiting" hidden>The host will start the next round when the team is ready.</p>
     </section>
     <p id="room-feedback" class="feedback" role="status" aria-live="polite"></p>
   </section>
@@ -380,13 +492,28 @@
   const resultsHeading = document.querySelector('#results-heading');
   const resultsGrid = document.querySelector('#results-grid');
   const emptyResults = document.querySelector('#empty-results');
+  const participantList = document.querySelector('#participant-list');
+  const participantCount = document.querySelector('#participant-count');
+  const votingHeading = document.querySelector('#voting-heading');
+  const voteCardGroup = document.querySelector('#vote-cards');
+  const resetActions = document.querySelector('#host-reset-actions');
+  const resetButton = document.querySelector('#reset-button');
+  const resetButtonLabel = document.querySelector('#reset-button-label');
+  const waitingForReset = document.querySelector('#waiting-for-reset');
   let activeSocket = null;
   let activeUserId = null;
   let latestRoomState = null;
   let selectedVote = null;
   let pendingVote = null;
   let pendingReveal = false;
+  let pendingReset = false;
   let revealWasVisible = false;
+  let roundJustStarted = false;
+  let knownParticipants = new Map();
+  let dealTimer = null;
+  let createdThisRoom = false;
+
+  voteCards.forEach((card, index) => card.style.setProperty('--deal-index', String(index)));
 
   function setFeedback(element, message, isError = false) {
     element.textContent = message;
@@ -440,17 +567,99 @@
     roomOptions.hidden = true;
     roomPanel.hidden = false;
     roomCodeOutput.textContent = roomId;
-    roomRole.textContent = state.hostId === userId
-      ? 'You created this room and are its host.'
-      : 'You joined this room.';
+    roomRole.textContent = state.hostId !== userId
+      ? 'You joined this room.'
+      : createdThisRoom
+        ? 'You created this room and are its host.'
+        : 'You are now the host of this room.';
 
     const invitation = new URL(window.location.href);
     invitation.searchParams.set('room', roomId);
     roomLink.href = invitation.toString();
     roomLink.textContent = invitation.toString();
     setFeedback(roomFeedback, '');
+    renderParticipants();
     renderVotingState();
     renderRevealState();
+  }
+
+  function initialsFor(name) {
+    const letters = name.trim().split(/\s+/).filter(Boolean).slice(0, 2)
+      .map(word => Array.from(word)[0]);
+    return letters.join('').toUpperCase() || '?';
+  }
+
+  function hueFor(id) {
+    let hue = 0;
+    for (const character of id) hue = (hue * 31 + character.codePointAt(0)) % 360;
+    return hue;
+  }
+
+  function createBadge(text, className) {
+    const badge = document.createElement('span');
+    badge.className = `badge ${className}`;
+    badge.textContent = text;
+    return badge;
+  }
+
+  function renderParticipants() {
+    if (!latestRoomState) return;
+
+    const users = latestRoomState.users;
+    const votedCount = users.filter(user => user.hasVoted).length;
+    const peopleLabel = users.length === 1 ? '1 person' : `${users.length} people`;
+    participantCount.textContent = `${peopleLabel} · ${votedCount} voted`;
+
+    // Only animate arrivals and new votes after the first snapshot has been shown.
+    const isFirstRender = knownParticipants.size === 0;
+    const nextKnown = new Map();
+    const items = users.map(user => {
+      const isSelf = user.id === activeUserId;
+      const isHost = user.id === latestRoomState.hostId;
+      const item = document.createElement('li');
+      item.className = 'participant';
+      item.dataset.self = String(isSelf);
+      if (!isFirstRender && !knownParticipants.has(user.id)) item.classList.add('is-new');
+
+      const avatar = document.createElement('span');
+      avatar.className = 'avatar';
+      avatar.setAttribute('aria-hidden', 'true');
+      avatar.style.setProperty('--avatar-hue', String(hueFor(user.id)));
+      avatar.textContent = initialsFor(user.name);
+
+      const info = document.createElement('span');
+      info.className = 'participant-info';
+      const name = document.createElement('span');
+      name.className = 'participant-name';
+      name.textContent = user.name;
+      info.append(name);
+      if (isHost) info.append(createBadge('Host', 'badge-host'));
+      if (isSelf) info.append(createBadge('You', 'badge-you'));
+
+      item.append(avatar, info);
+      if (user.hasVoted) {
+        const chip = document.createElement('span');
+        chip.className = 'vote-chip';
+        const tick = document.createElement('span');
+        tick.setAttribute('aria-hidden', 'true');
+        tick.textContent = '✓';
+        chip.append(tick, ' Voted');
+        if (knownParticipants.get(user.id) === false) chip.classList.add('is-fresh');
+        item.append(chip);
+      }
+      nextKnown.set(user.id, user.hasVoted);
+      return item;
+    });
+    participantList.replaceChildren(...items);
+    knownParticipants = nextKnown;
+  }
+
+  function dealVoteCards() {
+    clearTimeout(dealTimer);
+    voteCardGroup.classList.remove('is-dealing');
+    void voteCardGroup.offsetWidth;
+    voteCardGroup.classList.add('is-dealing');
+    dealTimer = setTimeout(() => voteCardGroup.classList.remove('is-dealing'), 1000);
   }
 
   function renderVotingState() {
@@ -477,6 +686,8 @@
       voteStatus.textContent = 'Submitting your estimate…';
     } else if (hasVoted) {
       voteStatus.textContent = 'Your estimate is private. Choose another card to change it.';
+    } else if (roundJustStarted) {
+      voteStatus.textContent = 'New round started. Choose a fresh estimate — only you will see it before reveal.';
     } else {
       voteStatus.textContent = 'Choose an estimate. Only you will see your selected card before reveal.';
     }
@@ -495,6 +706,13 @@
       || !activeSocket
       || activeSocket.readyState !== WebSocket.OPEN;
     revealButtonLabel.textContent = pendingReveal ? 'Revealing…' : 'Reveal estimates';
+    resetActions.hidden = !revealed || !isHost;
+    waitingForReset.hidden = !revealed || isHost;
+    resetButton.disabled = !revealed
+      || pendingReset
+      || !activeSocket
+      || activeSocket.readyState !== WebSocket.OPEN;
+    resetButtonLabel.textContent = pendingReset ? 'Starting new round…' : 'Start new round';
 
     revealedResults.hidden = !revealed;
     if (!revealed) {
@@ -631,7 +849,16 @@
           socket.close();
           return;
         }
+        const wasRevealed = latestRoomState !== null && latestRoomState.revealed === true;
+        const roundReset = wasRevealed && !message.revealed;
+        const resetRequestedHere = pendingReset;
+        const focusWasInResults = revealedResults.contains(document.activeElement);
         latestRoomState = message;
+        if (roundReset) {
+          selectedVote = null;
+          pendingVote = null;
+          roundJustStarted = true;
+        }
         if (ownUser.hasVoted && pendingVote !== null) {
           selectedVote = pendingVote;
           pendingVote = null;
@@ -639,9 +866,14 @@
           selectedVote = null;
         }
         if (message.revealed) pendingReveal = false;
+        if (!message.revealed) pendingReset = false;
         connected = true;
         setFormsDisabled(false);
         showRoom(roomId, userId, message);
+        if (roundReset) {
+          dealVoteCards();
+          if (resetRequestedHere || focusWasInResults) votingHeading.focus();
+        }
         return;
       }
 
@@ -651,6 +883,7 @@
           : 'The room service could not complete the request.';
         pendingVote = null;
         pendingReveal = false;
+        pendingReset = false;
         if (connected) {
           renderVotingState();
           renderRevealState();
@@ -677,6 +910,10 @@
         pendingReveal = false;
         renderRevealState();
       }
+      if (pendingReset) {
+        pendingReset = false;
+        renderRevealState();
+      }
       if (!connected && !failureReported) {
         reportError('Could not join the room. Check your connection and try again.');
       } else if (connected) {
@@ -694,6 +931,7 @@
       }
 
       pendingVote = card.dataset.vote;
+      roundJustStarted = false;
       setFeedback(roomFeedback, '');
       renderVotingState();
       try {
@@ -728,6 +966,28 @@
     }
   });
 
+  resetButton.addEventListener('click', () => {
+    if (!latestRoomState
+      || !latestRoomState.revealed
+      || latestRoomState.hostId !== activeUserId
+      || pendingReset) return;
+    if (!activeSocket || activeSocket.readyState !== WebSocket.OPEN) {
+      setFeedback(roomFeedback, 'The room connection is unavailable. Try reconnecting before starting a new round.', true);
+      return;
+    }
+
+    pendingReset = true;
+    setFeedback(roomFeedback, '');
+    renderRevealState();
+    try {
+      activeSocket.send(JSON.stringify({ type: 'reset' }));
+    } catch {
+      pendingReset = false;
+      renderRevealState();
+      setFeedback(roomFeedback, 'The new round could not be started. Please try again.', true);
+    }
+  });
+
   createForm.addEventListener('submit', event => {
     event.preventDefault();
     setFeedback(createFeedback, '');
@@ -739,6 +999,7 @@
       setFeedback(createFeedback, 'This browser could not generate a secure room code. Try a modern browser.', true);
       return;
     }
+    createdThisRoom = true;
     connectToRoom(roomId, name, createFeedback);
   });
 
@@ -754,6 +1015,7 @@
       roomCodeInput.focus();
       return;
     }
+    createdThisRoom = false;
     connectToRoom(roomId, name, joinFeedback);
   });
 
