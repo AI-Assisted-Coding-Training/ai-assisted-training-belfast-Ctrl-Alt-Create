@@ -8,6 +8,10 @@ A web application for agile estimation. Team members join a shared room, vote pr
 - **Backend** — an existing service, maintained separately. The frontend talks to it over WebSocket as described in the [API contract](docs/api-contract.md).
 - **Scope** — features, UI and behaviour are defined in the project backlog. Epics, stories and acceptance criteria are the source of truth for what the application does.
 
+While another player is choosing, the host can use **Copy power-up** and paste the reminder into team chat. It sends nothing automatically. Each non-voter gets a private reminder after 60 seconds, with an arcade chime unless muted.
+
+After reveal, **Perfect sync** means all submitted estimates match; **Split deck** invites discussion when they differ. The result shows participation and requires at least two estimates.
+
 ## Prerequisites
 
 - Latest [VS Code](https://code.visualstudio.com/)
