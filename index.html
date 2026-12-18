@@ -1182,6 +1182,7 @@
         if (ownUser.hasVoted && pendingVote !== null) {
           selectedVote = pendingVote;
           pendingVote = null;
+          playSound('vote');
         } else if (!ownUser.hasVoted && pendingVote === null) {
           selectedVote = null;
         }
@@ -1263,8 +1264,6 @@
       pendingVote = card.dataset.vote;
       roundJustStarted = false;
       unlockAudio();
-      playSound('vote');
-      stopCountdown();
       hideReminder();
       setFeedback(roomFeedback, '');
       renderVotingState();
