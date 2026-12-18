@@ -16,30 +16,37 @@ Guide a single backlog Story from a fresh branch to a reviewed, merged pull requ
 5. **Never merge on the user's behalf** unless they explicitly ask for it after review has passed.
 6. **Never commit secrets** or local-only files (for example `.backlog/` ticket files).
 
+## Workflow Modes
+
+- **Full Story workflow** is the default when the user asks to take a Story through a pull request.
+- **PR-only continuation** is for handoffs from the `implement` skill after the Story has already been fetched, planned, and implemented. It must not repeat implementation.
+
 ---
 
 ## Step 1 — Preflight
 
 1. Check `gh` is installed and signed in (`gh --version`, `gh auth status`). If not, give friendly setup steps (install from `https://cli.github.com/`, then `gh auth login`) and wait.
-2. Find the default branch: `git remote show origin` (look for `HEAD branch`), falling back to `main`.
-3. Check the working tree is clean (`git status --porcelain`). If not, ask the user whether to commit, stash, or stop.
+2. In the full workflow, find the default branch with `git remote show origin` (look for `HEAD branch`), falling back to `main`, and check the working tree is clean (`git status --porcelain`). If it is not clean, ask the user whether to commit, stash, or stop.
+3. In PR-only continuation, use the handoff's target branch and verify the current branch and worktree. Expected Story changes may be present or uncommitted; do not switch branches, pull, or discard them. Stop if unrelated changes are mixed in, the branch does not match the handoff, or the implementation is incomplete.
 
 ## Step 2 — Pick the Story
 
-1. Ask for the Story issue number if the user has not given one.
-2. Read it with `gh issue view <n>` and summarise the title and acceptance criteria back to the user.
-3. If the Story has no acceptance criteria or is unclear, suggest refining it with the `backlog-assistant` skill before starting.
+1. In the full workflow, ask for the Story issue number if the user has not given one.
+2. Read the issue with `gh issue view <n>` and summarise the title and acceptance criteria back to the user. In PR-only continuation, verify that the issue matches the handoff; do not ask the user to select the Story again.
+3. If the Story has no acceptance criteria or is unclear, suggest refining it with the `backlog-assistant` skill before starting or continuing.
 
 ## Step 3 — Create the branch
 
-1. Update the default branch: `git switch <default>` then `git pull --ff-only`.
+1. In the full workflow, update the default branch with `git switch <default>` and `git pull --ff-only`.
 2. Create the branch: `git switch -c story/<n>-<short-kebab-slug>` (for example `story/12-reveal-votes`).
+3. In PR-only continuation, skip branch creation and verify that the checked-out branch is the Story branch named in the handoff.
 
 ## Step 4 — Implement
 
-1. Make changes only in the single HTML file (and docs where needed), scoped to the acceptance criteria.
+1. In the full workflow, make changes only in the single HTML file (and docs where needed), scoped to the acceptance criteria.
 2. Apply the behaviour rules in `AGENTS.md` — never show votes before reveal, treat `state` messages as full snapshots, use `hostId` for host-only controls, show server `error` messages.
-3. Commit in small, meaningful steps with clear messages that reference the issue (for example `Add reveal button for host (#12)`).
+3. In PR-only continuation, do not implement or modify application code. Review the existing changes for scope and completeness; if implementation work remains, return to the `implement` skill rather than doing it here.
+4. Commit the Story changes in small, meaningful steps with clear messages that reference the issue (for example `Add reveal button for host (#12)`). Do not include unrelated changes.
 
 ## Step 5 — Verify before opening the PR
 
@@ -85,5 +92,6 @@ Closes #<n>
 
 1. Ask a teammate to review. Check status with `gh pr view` and `gh pr checks`.
 2. Address review comments with new commits on the same branch, re-running the Step 5 checklist for affected flows. Push again only after approval.
-3. Once approved, the user merges (squash merge is recommended to keep one commit per Story). Only run `gh pr merge` if the user explicitly asks, and after **`approve`**.
-4. After merge: `git switch <default>`, `git pull --ff-only`, and delete the local branch (`git branch -d <branch>`). The change deploys to GitHub Pages.
+3. Before merging, make sure the `code-review` skill has reviewed the latest changes. If commits were added after the last automated review, run it again and resolve any `blocker` or `major` findings first.
+4. Once approved, the user merges (squash merge is recommended to keep one commit per Story). Only run `gh pr merge` if the user explicitly asks, and after **`approve`**.
+5. After merge: `git switch <default>`, `git pull --ff-only`, and delete the local branch (`git branch -d <branch>`). The change deploys to GitHub Pages.
