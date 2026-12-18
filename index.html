@@ -433,6 +433,46 @@
   .reset-actions { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 32px; text-align: center }
   .reset-actions p { margin: 0; color: var(--muted); line-height: 1.45 }
   .results-waiting { position: relative; z-index: 1; margin: 30px 0 0; color: var(--muted); font-weight: 700; line-height: 1.45; text-align: center }
+  .reaction {
+    --accent: var(--yellow);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px 20px;
+    margin: -12px auto 24px;
+    padding: 8px 14px;
+    border-block: 1px solid var(--line);
+    background: radial-gradient(ellipse at center, #45208080, transparent 75%);
+    text-align: center;
+  }
+  .reaction svg { width: 158px; max-width: 100%; color: var(--accent) }
+  .reaction p { max-width: 21ch; margin: 0; color: var(--accent); font: 900 18px/1.3 var(--hud); text-wrap: balance }
+  .gamer { transform-origin: 80px 64px; transform: translateY(21px) rotate(90deg); animation: faint 1.3s ease-in both }
+  .orbit, .happy { display: none }
+  [data-pose="dance"] { --accent: var(--green) }
+  [data-pose="dance"] .gamer { transform: rotate(-9deg); animation: victory .58s ease-in-out 6 alternate }
+  [data-pose="dance"] .happy { display: inline }
+  [data-pose="dance"] .dizzy { display: none }
+  [data-pose="dance"] .arm { transform-origin: 80px 72px; animation: pump .29s ease-in-out 12 alternate }
+  [data-pose="wide"] { --accent: #ff93ce }
+  [data-pose="wide"] .gamer { animation-duration: 2.6s }
+  [data-pose="wide"] .orbit { display: inline; transform-origin: 80px 30px; animation: orbit 1.2s linear 4 }
+  @keyframes victory {
+    0% { transform: translateX(-12px) rotate(-12deg) }
+    50% { transform: translateY(-10px) scale(1.05) }
+    100% { transform: translateX(12px) rotate(12deg) }
+  }
+  @keyframes pump { to { transform: translateY(-6px) rotate(14deg) } }
+  @keyframes faint {
+    0% { transform: none }
+    20%, 50% { transform: rotate(-13deg) }
+    35% { transform: rotate(16deg) }
+    78% { transform: translateY(21px) rotate(95deg) }
+    88% { transform: translateY(12px) rotate(81deg) }
+    100% { transform: translateY(21px) rotate(90deg) }
+  }
+  @keyframes orbit { to { transform: rotate(360deg) } }
   .confetti { position: fixed; inset: 0; z-index: 60; overflow: hidden; pointer-events: none }
   .confetti span {
     position: absolute;
@@ -449,6 +489,8 @@
   footer { margin-top: 40px; padding-top: 16px; border-top: 2px dashed #4b3d8f; color: var(--muted); font: 800 12px/1.4 var(--hud); letter-spacing: .1em }
   [hidden] { display: none !important }
   @media (prefers-reduced-motion: reduce) {
+    .reaction .gamer, .reaction .arm, .reaction .orbit { animation: none }
+    .confetti { display: none }
     body::before, .blink, .thinking svg, .shot-clock[data-urgency="danger"] .shot-clock-seconds { animation: none }
     .result-card { animation: none; opacity: 1; transform: none }
     .participant.is-new, .vote-chip.is-fresh, .vote-cards.is-dealing .vote-card, .vote-cards.is-nudging .vote-card, .vote-reminder { animation: none }
@@ -607,6 +649,28 @@
         <h3 id="results-heading" tabindex="-1">Estimates revealed</h3>
         <p id="results-subtitle">Every estimate, side by side.</p>
       </header>
+      <div id="reaction" class="reaction" hidden>
+        <svg viewBox="0 0 160 128" aria-hidden="true" shape-rendering="crispEdges">
+          <ellipse cx="80" cy="117" rx="52" ry="5" fill="#090421"/>
+          <g class="gamer" fill="#201340" stroke="#090421" stroke-width="4">
+            <path d="M62 85h36v24h7v6H84v-14h-8v14H55v-6h7z" fill="#5951bf"/>
+            <path class="arm" d="M66 65H53V52H39v17h7v9h20zm28 0h13V52h14v17h-7v9H94z" fill="currentColor"/>
+            <path d="M61 62h38v31H61z" fill="#824af8"/>
+            <path d="M74 72h12v6h-6v7h-6z" stroke="none" fill="currentColor"/>
+            <path d="M52 56V31h6V20h44v11h6v25h-7v7H59v-7z" fill="#ffb276"/>
+            <path d="M53 40V22h9v-5h35v6h10v16H92v-8H80v6H68v-5h-6v8z"/>
+            <path d="M49 45V26h7v-9h11v-4h26v4h11v9h7v19" fill="none" stroke="#29e3ff" stroke-width="6"/>
+            <path d="M44 36h12v19H44zm60 0h12v19h-12z" fill="#ff3fa4"/>
+            <path class="happy" d="M63 49v-6h8v6m18 0v-6h8v6M74 52v4h12v-4" fill="none"/>
+            <path class="dizzy" d="M63 42l8 8m0-8-8 8m26-8 8 8m0-8-8 8M76 56h8"/>
+          </g>
+          <g class="orbit" fill="#ffe14d">
+            <path id="spark" d="M80 1l3 7 7 2-7 3-3 7-3-7-7-3 7-2z"/>
+            <use href="#spark" x="-19" y="30"/><use href="#spark" x="19" y="30"/>
+          </g>
+        </svg>
+        <p id="reaction-caption"></p>
+      </div>
       <p id="empty-results" class="empty-results" hidden>No estimates were submitted this round.</p>
       <div id="results-grid" class="results-grid" role="list" aria-label="Revealed estimates"></div>
       <div id="host-reset-actions" class="reset-actions" hidden>
@@ -695,6 +759,10 @@
   const confettiLayer = document.querySelector('#confetti');
   const resultsHeader = document.querySelector('.results-heading');
   const resultsSubtitle = document.querySelector('#results-subtitle');
+  const reaction = document.querySelector('#reaction');
+  const caption = document.querySelector('#reaction-caption');
+  const deck = voteCards.map(card => card.dataset.vote);
+  let cheer = null;
   const resultSignal = resultsHeader.querySelector('.results-kicker');
   const powerUp = document.querySelector('#power-up');
   const copyNudge = document.querySelector('#copy-nudge');
@@ -892,7 +960,7 @@
     return `${segment()}-${segment()}`;
   }
 
-  function showRoom(roomId, userId, state) {
+  function showRoom(roomId, userId, state, justRevealed) {
     roomOptions.hidden = true;
     roomPanel.hidden = false;
     roomCodeOutput.textContent = roomId;
@@ -909,7 +977,7 @@
     setFeedback(roomFeedback, '');
     renderParticipants();
     renderVotingState();
-    renderRevealState();
+    renderRevealState(justRevealed);
   }
 
   function initialsFor(name) {
@@ -1031,6 +1099,46 @@
     voteStatus.dataset.state = 'info';
   }
 
+  function stopCheer() {
+    if (!cheer) return;
+    cheer = null;
+    window.speechSynthesis.cancel();
+  }
+
+  function clearReaction() {
+    stopCheer();
+    reaction.hidden = true;
+    delete reaction.dataset.pose;
+    caption.textContent = '';
+    confettiLayer.replaceChildren();
+  }
+
+  function showReaction(values, consensus, firstReveal) {
+    const steps = values.map(value => deck.indexOf(value));
+    const wide = !steps.includes(-1) && Math.max(...steps) - Math.min(...steps) >= 3;
+    const pose = consensus ? 'dance' : wide ? 'wide' : 'faint';
+    if (!firstReveal) {
+      if (reaction.dataset.pose !== pose) clearReaction();
+      return;
+    }
+    reaction.dataset.pose = pose;
+    reaction.hidden = false;
+    caption.textContent = consensus ? "Yay, team! You're amazing!"
+      : wide ? 'Whoa! Big split!' : 'Plot twist! Different picks!';
+    if (!consensus) return;
+    launchConfetti();
+    if (!soundEnabled || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+    cheer = new SpeechSynthesisUtterance(caption.textContent);
+    cheer.lang = 'en-GB';
+    cheer.pitch = 1.2;
+    cheer.onend = cheer.onerror = event => {
+      if (event.target !== cheer) return;
+      cheer = null;
+      if (event.type === 'error') console.warn('Victory speech unavailable:', event.error);
+    };
+    window.speechSynthesis.speak(cheer);
+  }
+
   function canNudge() {
     return activeSocket?.readyState === WebSocket.OPEN && latestRoomState
       && latestRoomState.hostId === activeUserId && !latestRoomState.revealed
@@ -1053,7 +1161,7 @@
     if (canNudge()) nudgeStatus.textContent = 'Copied! Paste the reminder into your team chat.';
   });
 
-  function renderRevealState() {
+  function renderRevealState(justRevealed = false) {
     if (!latestRoomState) return;
 
     const revealed = latestRoomState.revealed;
@@ -1081,7 +1189,7 @@
     revealedResults.hidden = !revealed;
     if (!revealed) {
       revealWasVisible = false;
-      confettiLayer.replaceChildren();
+      clearReaction();
       delete resultsHeader.dataset.signal;
       resultSignal.textContent = 'THE VOTES ARE IN';
       resultsSubtitle.textContent = '';
@@ -1101,6 +1209,7 @@
     const consensus = submittedValues.length >= 2 && new Set(submittedValues).size === 1;
     const participation = `${submittedValues.length} of ${estimates.length} players voted.`;
     if (submittedValues.length < 2) {
+      clearReaction();
       delete resultsHeader.dataset.signal;
       resultSignal.textContent = 'THE VOTES ARE IN';
       resultsSubtitle.textContent = `${participation} Two estimates are needed to compare.`;
@@ -1135,11 +1244,9 @@
       card.append(name, value);
       resultsGrid.append(card);
     }
-    if (shouldFocusResults) {
-      resultsHeading.focus();
-      playSound(consensus ? 'consensus' : 'reveal');
-      if (consensus) launchConfetti();
-    }
+    if (shouldFocusResults) resultsHeading.focus();
+    if (justRevealed) playSound(consensus ? 'consensus' : 'reveal');
+    if (submittedValues.length >= 2) showReaction(submittedValues, consensus, justRevealed);
   }
 
   function connectToRoom(roomId, name, feedback) {
@@ -1239,6 +1346,7 @@
         const roundReset = !message.revealed && latestRoomState !== null
           && (latestRoomState.revealed || latestRoomState.users.some(previous =>
             previous.hasVoted && message.users.some(user => user.id === previous.id && !user.hasVoted)));
+        const justRevealed = latestRoomState?.revealed === false && message.revealed;
         const resetRequestedHere = pendingReset;
         const focusWasInResults = revealedResults.contains(document.activeElement);
         latestRoomState = message;
@@ -1259,7 +1367,7 @@
         connected = true;
         setFormsDisabled(false);
         if (roundReset) countdownArmedThisRound = false;
-        showRoom(roomId, userId, message);
+        showRoom(roomId, userId, message, justRevealed);
         if (roundReset) {
           dealVoteCards();
           playSound('reset');
@@ -1393,6 +1501,7 @@
 
   soundToggle.addEventListener('click', () => {
     soundEnabled = !soundEnabled;
+    if (!soundEnabled) stopCheer();
     try {
       window.localStorage.setItem(soundStorageKey, soundEnabled ? 'on' : 'off');
     } catch {
