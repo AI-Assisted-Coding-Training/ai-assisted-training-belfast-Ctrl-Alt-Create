@@ -382,7 +382,23 @@
   .results-heading h3 { margin: 0; color: #fff; font: 900 clamp(30px, 5vw, 52px)/1 var(--display); text-shadow: 0 0 20px var(--pink), 0 5px 0 #6b1a8f; text-transform: uppercase }
   .results-heading h3:focus-visible { border-radius: 3px; outline: 3px solid var(--yellow); outline-offset: 7px }
   .results-heading p:last-child { margin: 12px 0 0; color: var(--muted); line-height: 1.45 }
-  .results-heading[data-consensus="true"] p:last-child { color: var(--green); font-weight: 800; text-shadow: 0 0 12px #45ff9f88 }
+  .power-up { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin-top: 18px; padding-top: 16px; border-top: 1px dashed var(--line) }
+  .power-up p { flex: 1 1 220px; margin: 0; color: var(--muted); line-height: 1.5 }
+  .power-up button { width: auto; min-height: 46px; margin: 0; padding: 10px 14px; background: var(--cyan); color: var(--bg); box-shadow: 0 4px #075a70; font: 900 14px var(--hud); text-shadow: none }
+  .power-up input { flex: 1 0 100%; min-width: 0 }
+  .results-heading[data-signal] .results-kicker {
+    display: inline-block;
+    margin-bottom: 18px;
+    padding: 9px 16px;
+    border: 2px solid;
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--green);
+    box-shadow: 0 0 18px #45ff9f44;
+    font-size: 16px;
+    text-transform: uppercase;
+  }
+  .results-heading[data-signal="split"] .results-kicker { color: var(--yellow); box-shadow: 0 0 18px #ffe14d44 }
   .results-grid { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(142px, 1fr)); gap: 16px }
   .result-card {
     position: relative;
@@ -535,6 +551,11 @@
         <p id="participant-count" class="participant-count"></p>
       </div>
       <ul id="participant-list" class="participant-list"></ul>
+      <div id="power-up" class="power-up" hidden>
+        <button id="copy-nudge" type="button" aria-describedby="nudge-status"><span aria-hidden="true">⚡</span> Copy power-up</button>
+        <p id="nudge-status" role="status">Copy a friendly reminder to paste into your team chat. Nothing is sent automatically.</p>
+        <input id="nudge-message" readonly hidden aria-label="Reminder to copy" value="Power-up ready! Still choosing? Pick your Planning Poker chip when you're ready.">
+      </div>
     </section>
     <section id="voting-panel" class="voting-panel" aria-labelledby="voting-heading" hidden>
       <div class="voting-header">
@@ -674,6 +695,12 @@
   const confettiLayer = document.querySelector('#confetti');
   const resultsHeader = document.querySelector('.results-heading');
   const resultsSubtitle = document.querySelector('#results-subtitle');
+  const resultSignal = resultsHeader.querySelector('.results-kicker');
+  const powerUp = document.querySelector('#power-up');
+  const copyNudge = document.querySelector('#copy-nudge');
+  const nudgeStatus = document.querySelector('#nudge-status');
+  const nudgeHint = nudgeStatus.textContent;
+  const nudgeMessage = document.querySelector('#nudge-message');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const reminderDelayMs = 60000;
   const clockCircumference = 2 * Math.PI * 26;
@@ -684,7 +711,7 @@
     reveal: [[392, 0, .16, { type: 'sawtooth', volume: .045, slideTo: 784 }], [784, .16, .08], [1047, .24, .24]],
     consensus: [[523, 0, .1], [659, .1, .1], [784, .2, .1], [1047, .3, .14], [784, .44, .08], [1047, .52, .36]],
     reset: [[880, 0, .05], [660, .06, .05], [440, .12, .05], [660, .2, .05], [880, .26, .12]],
-    reminder: [[1047, 0, .14, { type: 'triangle', volume: .14 }], [1319, .17, .14, { type: 'triangle', volume: .14 }], [1047, .34, .22, { type: 'triangle', volume: .14 }]]
+    reminder: [[523, 0, .10], [784, .10, .10], [1047, .20, .12], [1319, .34, .28, { type: 'triangle', volume: .14 }]]
   };
   let soundEnabled = readSoundPreference();
   let audioContext = null;
@@ -1004,11 +1031,38 @@
     voteStatus.dataset.state = 'info';
   }
 
+  function canNudge() {
+    return activeSocket?.readyState === WebSocket.OPEN && latestRoomState
+      && latestRoomState.hostId === activeUserId && !latestRoomState.revealed
+      && latestRoomState.users.some(user => user.id !== activeUserId && !user.hasVoted);
+  }
+
+  copyNudge.addEventListener('click', async () => {
+    if (!canNudge()) return;
+    nudgeMessage.hidden = true;
+    try {
+      await navigator.clipboard.writeText(nudgeMessage.value);
+    } catch (error) {
+      if (!canNudge()) return;
+      nudgeStatus.textContent = 'Automatic copy unavailable. Copy the text below and paste it into your team chat.';
+      nudgeMessage.hidden = false;
+      nudgeMessage.focus();
+      nudgeMessage.select();
+      return;
+    }
+    if (canNudge()) nudgeStatus.textContent = 'Copied! Paste the reminder into your team chat.';
+  });
+
   function renderRevealState() {
     if (!latestRoomState) return;
 
     const revealed = latestRoomState.revealed;
     const isHost = latestRoomState.hostId === activeUserId;
+    powerUp.hidden = !canNudge();
+    if (powerUp.hidden) {
+      nudgeMessage.hidden = true;
+      nudgeStatus.textContent = nudgeHint;
+    }
     revealActions.hidden = revealed || !isHost;
     waitingForHost.hidden = revealed || isHost;
     revealButton.disabled = revealed
@@ -1027,6 +1081,10 @@
     revealedResults.hidden = !revealed;
     if (!revealed) {
       revealWasVisible = false;
+      confettiLayer.replaceChildren();
+      delete resultsHeader.dataset.signal;
+      resultSignal.textContent = 'THE VOTES ARE IN';
+      resultsSubtitle.textContent = '';
       resultsGrid.replaceChildren();
       emptyResults.hidden = true;
       return;
@@ -1041,10 +1099,18 @@
     emptyResults.hidden = estimates.some(estimate => estimate.hasEstimate);
     const submittedValues = Object.values(latestRoomState.votes);
     const consensus = submittedValues.length >= 2 && new Set(submittedValues).size === 1;
-    resultsHeader.dataset.consensus = String(consensus);
-    resultsSubtitle.textContent = consensus
-      ? 'Full consensus — everyone played the same card!'
-      : 'Every estimate, side by side.';
+    const participation = `${submittedValues.length} of ${estimates.length} players voted.`;
+    if (submittedValues.length < 2) {
+      delete resultsHeader.dataset.signal;
+      resultSignal.textContent = 'THE VOTES ARE IN';
+      resultsSubtitle.textContent = `${participation} Two estimates are needed to compare.`;
+    } else {
+      resultsHeader.dataset.signal = consensus ? 'sync' : 'split';
+      resultSignal.textContent = consensus ? 'Perfect sync' : 'Split deck';
+      resultsSubtitle.textContent = consensus
+        ? `${participation} All submitted estimates match!`
+        : `${participation} Estimates differ. What assumptions should we compare?`;
+    }
     resultsGrid.replaceChildren();
 
     for (const [index, estimate] of estimates.entries()) {
@@ -1245,6 +1311,7 @@
       }
       stopCountdown();
       hideReminder();
+      powerUp.hidden = true;
       if (!connected && !failureReported) {
         reportError('Could not join the room. Check your connection and try again.');
       } else if (connected) {
@@ -1264,7 +1331,6 @@
       pendingVote = card.dataset.vote;
       roundJustStarted = false;
       unlockAudio();
-      hideReminder();
       setFeedback(roomFeedback, '');
       renderVotingState();
       try {
