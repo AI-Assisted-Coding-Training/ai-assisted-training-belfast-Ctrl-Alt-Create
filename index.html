@@ -1235,8 +1235,10 @@
           socket.close();
           return;
         }
-        const wasRevealed = latestRoomState !== null && latestRoomState.revealed === true;
-        const roundReset = wasRevealed && !message.revealed;
+        // A reset can also clear votes before reveal. A voter leaving is not a reset.
+        const roundReset = !message.revealed && latestRoomState !== null
+          && (latestRoomState.revealed || latestRoomState.users.some(previous =>
+            previous.hasVoted && message.users.some(user => user.id === previous.id && !user.hasVoted)));
         const resetRequestedHere = pendingReset;
         const focusWasInResults = revealedResults.contains(document.activeElement);
         latestRoomState = message;
